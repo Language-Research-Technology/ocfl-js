@@ -28,7 +28,7 @@
     "Peter Sefton (https://orcid.org/0000-0002-3545-944X)",
     "John Ferlito (https://github.com/johnf)"
   ],
-  "license": "GPL-3.0-or-later",
+  "license": "Apache-2.0",
   "type": "module",
   "sideEffects": false,
   "exports": {
@@ -39,6 +39,7 @@
     "./package.json": "./package.json"
   },
   "files": [
+    "NOTICE",
     "dist",
     "src",
     "!src/spec-text.ts"
