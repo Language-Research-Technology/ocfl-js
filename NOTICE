@@ -1,0 +1,8 @@
+@ocfl/ocfl-fs
+Copyright 2022-2026 The University of Queensland
+
+This product includes text from the Oxford Common File Layout Specification,
+version 1.1 (https://ocfl.io/1.1/spec/), by the OCFL Editors, licensed under
+the Creative Commons Attribution 4.0 International licence
+(https://creativecommons.org/licenses/by/4.0/). The text was converted to a
+JavaScript module.
