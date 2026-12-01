@@ -216,8 +216,6 @@ export interface OpenStorageRootOptions {
 // @public
 export interface PathDirectLayoutConfig {
     extensionName: '000N-path-direct-storage-layout';
-    omitScheme?: boolean;
-    replace?: readonly (readonly [find: string, replacement: string])[];
     suffix?: string;
 }
 

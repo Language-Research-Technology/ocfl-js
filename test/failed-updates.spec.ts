@@ -229,11 +229,11 @@ describe('an update that fails or finishes early', () => {
 
     it('refuses a create whose place lies below a plain file, leaving the file as it was', async () => {
       const root = await newRoot({ extensionName: PATH_DIRECT });
-      await fs.promises.writeFile(path.join(root.path, 'a-file'), 'not an object');
+      await fs.promises.writeFile(path.join(root.path, 'urn'), 'not an object');
 
-      await assert.rejects(root.create('a-file/inner', DETAILS, writeB), { code: 'OBJECT_ROOT_CONFLICT' });
+      await assert.rejects(root.create('urn:inner', DETAILS, writeB), { code: 'OBJECT_ROOT_CONFLICT' });
 
-      assert.strictEqual(await fs.promises.readFile(path.join(root.path, 'a-file'), 'utf8'), 'not an object');
+      assert.strictEqual(await fs.promises.readFile(path.join(root.path, 'urn'), 'utf8'), 'not an object');
       assert.ok(!fs.existsSync(workspaceOf(root)));
     });
   });

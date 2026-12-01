@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { type Draft, openStorageRoot } from '../../src/index.ts';
 import type { Inventory } from '../../src/inventory.ts';
+import { createLayout } from '../../src/layouts/index.ts';
 import { DETAILS } from './drafts.ts';
 import { PATH_DIRECT } from './layouts.ts';
 import { ocflError } from './ocfl-error.ts';
@@ -56,36 +57,37 @@ const parsedOrEmpty = (text: string): Partial<Inventory> => {
   }
 };
 
-/** The official fixture objects of `kind`, by name, with each one's root inventory as parsed: a bad object's may lack any field */
-export function fixtureObjects(kind: 'good-objects' | 'bad-objects'): { name: string; dir: string; inventory: Partial<Inventory> }[] {
+/**
+ * The official fixture objects of `kind`, by name, with each one's root inventory as parsed: a bad object's may lack any field.
+ * `id` is the inventory's, or for one without, a URI made from the name.
+ */
+export function fixtureObjects(kind: 'good-objects' | 'bad-objects'): { name: string; dir: string; id: string; inventory: Partial<Inventory> }[] {
   return fs
     .readdirSync(path.join(OCFL_FIXTURES, kind))
     .sort()
     .map((name) => {
       const dir = path.join(OCFL_FIXTURES, kind, name);
-      return { name, dir, inventory: parsedOrEmpty(fs.readFileSync(path.join(dir, 'inventory.json'), 'utf8')) };
+      const inventory = parsedOrEmpty(fs.readFileSync(path.join(dir, 'inventory.json'), 'utf8'));
+      return { name, dir, id: typeof inventory.id === 'string' ? inventory.id : `urn:${name}`, inventory };
     });
 }
 
 /** The OCFL fixture object, which has three versions */
 export const SPEC_EX_FULL: string = path.join(OCFL_FIXTURES, 'good-objects/spec-ex-full');
 export const SPEC_EX_FULL_ID = 'ark:/12345/bcd987';
+/** Where {@link writeSpecExFullRoot} puts {@link SPEC_EX_FULL}, from the storage root */
+export const SPEC_EX_FULL_DIR = 'ark/12345/bcd987/__object__';
 
-/**
- * Writes a storage root at `root` holding a copy of the fixture object at `fixture` in the directory `<fixture name>/__object__`,
- * laid out path-direct so that `id` maps there
- */
+/** Writes a path-direct storage root at `root` holding a copy of the fixture object at `fixture` where `id` maps */
 export async function writeFixtureRoot(root: string, fixture: string, id: string): Promise<void> {
-  const name = path.basename(fixture);
   await writeFiles(root, {
     '0=ocfl_1.1': 'ocfl_1.1\n',
     'ocfl_layout.json': JSON.stringify({ extension: PATH_DIRECT }),
-    [`extensions/${PATH_DIRECT}/config.json`]: JSON.stringify({ extensionName: PATH_DIRECT, replace: [[id, name]] }),
   });
-  await fs.promises.cp(fixture, path.join(root, name, '__object__'), { recursive: true });
+  await fs.promises.cp(fixture, path.join(root, createLayout({ extensionName: PATH_DIRECT }).map(id)), { recursive: true });
 }
 
-/** Writes a storage root at `root` holding a copy of {@link SPEC_EX_FULL} in the directory `spec-ex-full/__object__` */
+/** Writes a storage root at `root` holding a copy of {@link SPEC_EX_FULL} in the directory {@link SPEC_EX_FULL_DIR} */
 export const writeSpecExFullRoot = (root: string): Promise<void> => writeFixtureRoot(root, SPEC_EX_FULL, SPEC_EX_FULL_ID);
 
 type VersionFiles = Record<string, string | Uint8Array | null>;

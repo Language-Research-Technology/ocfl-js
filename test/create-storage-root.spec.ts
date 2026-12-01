@@ -240,12 +240,10 @@ describe('creating a storage root', () => {
 
     it('describes the layout, its parameters and their defaults in a root that uses it', async () => {
       const rootPath = newPath();
-      await createStorageRoot(rootPath, { layout: { extensionName: PATH_DIRECT, omitScheme: true } });
+      await createStorageRoot(rootPath, { layout: { extensionName: PATH_DIRECT, suffix: '.object' } });
       const text = await fs.promises.readFile(path.join(rootPath, `${PATH_DIRECT}.md`), 'utf8');
       assert.match(text, new RegExp(`^# ${PATH_DIRECT}\n`));
-      for (const parameter of [/`omitScheme`.*`false`/s, /`replace`.*`\[\]`/s, /`suffix`.*`\/__object__`/s]) {
-        assert.match(text, parameter);
-      }
+      assert.match(text, /`suffix`.*`\/__object__`/s);
     });
 
     it('gives an example mapping that the layout really makes', async () => {

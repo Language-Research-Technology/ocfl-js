@@ -504,40 +504,40 @@ describe('root.recover', () => {
     /** A path-direct storage root holding the objects `ids`, and then at `outer` a copy of another object */
     const holdingForeignOuter = async (...ids: string[]) => {
       const root = await newRoot({ extensionName: PATH_DIRECT });
-      for (const id of [...ids, 'other']) {
+      for (const id of [...ids, 'other:x']) {
         await createObject(root, id, { 'a.txt': 'a' });
       }
-      await fs.promises.cp(path.join(root.path, 'other', '__object__'), path.join(root.path, 'outer'), { recursive: true });
+      await fs.promises.cp(path.join(root.path, 'other', 'x', '__object__'), path.join(root.path, 'outer'), { recursive: true });
       return root;
     };
 
     it('releases the lock and clears the workspace, but touches nothing in the storage root, for a write inside another object', async () => {
       const root = await holdingForeignOuter();
-      await lockObject(root, 'outer/inner', undefined, 'outer/inner/__object__');
+      await lockObject(root, 'outer:inner', undefined, 'outer/inner/__object__');
       await writeFiles(path.join(workspaceOf(root), 'outer', 'inner', '__object__', 'v1'), { 'content/b.txt': 'unfinished' });
       const held = await snapshot(path.join(root.path, 'outer'));
 
-      await recover(root, 'outer/inner');
+      await recover(root, 'outer:inner');
 
       assert.deepStrictEqual(await snapshot(path.join(root.path, 'outer')), held);
       assert.ok(!fs.existsSync(path.join(workspaceOf(root), 'outer')));
     });
 
     it('releases the lock, leaving the object root alone, for an object inside another object', async () => {
-      const root = await holdingForeignOuter('outer/inner');
-      await lockObject(root, 'outer/inner', undefined, 'outer/inner/__object__');
+      const root = await holdingForeignOuter('outer:inner');
+      await lockObject(root, 'outer:inner', undefined, 'outer/inner/__object__');
       await writeFiles(path.join(root.path, 'outer', 'inner', '__object__', 'v2'), { 'content/b.txt': 'unfinished' });
       const held = await snapshot(path.join(root.path, 'outer'));
 
-      await recover(root, 'outer/inner');
+      await recover(root, 'outer:inner');
 
       assert.deepStrictEqual(await snapshot(path.join(root.path, 'outer')), held);
-      assert.strictEqual(await root.unfinishedWrite('outer/inner'), undefined);
+      assert.strictEqual(await root.unfinishedWrite('outer:inner'), undefined);
     });
 
-    /** Leaves in the workspace of <corpus>, below its version name v1, another object's lock and unfinished version, as its live writer would */
+    /** Leaves in the workspace of <corpus:x>, below its version name v1, another object's lock and unfinished version, as its live writer would */
     const foreignWorkspaceBelowVersion = async (root: StorageRoot, below: string) => {
-      const foreign = path.join(workspaceOf(root), 'corpus', '__object__', 'v1', below);
+      const foreign = path.join(workspaceOf(root), 'corpus', 'x', '__object__', 'v1', below);
       const lock = JSON.stringify({ id: 'foreign', operation: 'update', lockedAt: new Date().toISOString(), objectRootExisted: true });
       await writeFiles(foreign, { lock, 'v2/content/b.txt': 'b' });
     };
@@ -548,7 +548,7 @@ describe('root.recover', () => {
         await foreignWorkspaceBelowVersion(root, below);
         const held = await snapshot(root.path);
 
-        assert.strictEqual(await root.unfinishedWrite('corpus'), undefined);
+        assert.strictEqual(await root.unfinishedWrite('corpus:x'), undefined);
 
         assert.deepStrictEqual(await snapshot(root.path), held);
       });
@@ -556,15 +556,15 @@ describe('root.recover', () => {
 
     it("releases its own lock but leaves another writer's workspace below its version name", async () => {
       const root = await newRoot({ extensionName: PATH_DIRECT });
-      await createObject(root, 'corpus', { 'a.txt': 'a' });
+      await createObject(root, 'corpus:x', { 'a.txt': 'a' });
       await foreignWorkspaceBelowVersion(root, '');
-      const foreign = await snapshot(path.join(workspaceOf(root), 'corpus', '__object__', 'v1'));
-      const lock = await lockObject(root, 'corpus', undefined, 'corpus/__object__');
+      const foreign = await snapshot(path.join(workspaceOf(root), 'corpus', 'x', '__object__', 'v1'));
+      const lock = await lockObject(root, 'corpus:x', undefined, 'corpus/x/__object__');
 
-      await recover(root, 'corpus');
+      await recover(root, 'corpus:x');
 
       assert.ok(!fs.existsSync(lock));
-      assert.deepStrictEqual(await snapshot(path.join(workspaceOf(root), 'corpus', '__object__', 'v1')), foreign);
+      assert.deepStrictEqual(await snapshot(path.join(workspaceOf(root), 'corpus', 'x', '__object__', 'v1')), foreign);
     });
   });
 

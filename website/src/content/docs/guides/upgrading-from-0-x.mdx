@@ -14,7 +14,7 @@ Version 1.0 of `@ocfl/ocfl-fs` is a new API, not a revision of 0.4. Don't conver
 
 Storage roots and objects that 0.4 wrote open and update in 1.0 as they are. There's nothing to convert:
 
-- The layouts map ids to the same directories as before: `0002-flat-direct-storage-layout`, `0004-hashed-n-tuple-storage-layout` (the 0.4 default) and `000N-path-direct-storage-layout` with string `replace` patterns.
+- The layouts map ids to the same directories as before: `0002-flat-direct-storage-layout`, `0004-hashed-n-tuple-storage-layout` (the 0.4 default) and, for the ids the table below doesn't list, `000N-path-direct-storage-layout` with its default `suffix`.
 - An existing object keeps its digest algorithm and content directory. Only new objects are always sha512 with a `content` directory.
 - Every version stays readable, with the message, user and creation time it was committed with.
 - An existing `fixity` block is kept as it is in each new version.
@@ -25,14 +25,17 @@ A few storage roots and ids need attention. 1.0 never changes anything on disk b
 | What you have | What 1.0 does | What to do |
 | --- | --- | --- |
 | A `0003-hash-and-id-n-tuple-storage-layout` object whose id has upper-case letters, any of `!'()*~`, or more than 100 characters once percent-encoded | Looks for it in a different directory, which the [extension](https://ocfl.github.io/extensions/0003-hash-and-id-n-tuple-storage-layout.html) specifies; 0.4 named it wrongly | [Move it](#objects-in-a-0003-storage-root) |
-| A `config.json` whose `replace` pattern is `{}`, because 0.4 wrote a `RegExp` pattern that way | `INVALID_STORAGE_ROOT` | Write the pattern as a string |
 | A `config.json` with a `digestAlgorithm` in another case, such as `SHA256`, or one that's no longer supported: `crc32`, `size`, `blake2b-160`, `blake2b-256` or `blake2b-384` | `INVALID_STORAGE_ROOT` | Write a supported name in lower case; an algorithm that's gone means the objects would need moving to new paths |
 | A `config.json` with `tupleSize` or `numberOfTuples` above 32, or only one of them 0 | `INVALID_STORAGE_ROOT` | None in this library: the extension doesn't allow these values |
 | A `config.json`, written by another tool or by hand, with a parameter its storage layout doesn't have | `INVALID_STORAGE_ROOT`, naming the parameter; 0.4 ignored it | Remove the parameter if it doesn't change where objects are; if it does, use the tool that wrote it |
-| A path-direct `suffix` of `''` or `/` | `INVALID_STORAGE_ROOT` | Let every update finish, move each object into a `__object__` directory and drop `suffix` from `config.json` |
+| A path-direct `config.json` with `omitScheme` or `replace` | `INVALID_STORAGE_ROOT`, naming the parameter | Let every update finish, move each object to where 1.0 maps its id with the default `suffix`, and remove the parameter |
+| A path-direct `suffix` that isn't `/` and one name, or one name alone, using only `A`–`Z`, `a`–`z`, `0`–`9`, `.`, `_` and `-` (such as `''`, `/` or `/x/y`), or that ends with `.` | `INVALID_STORAGE_ROOT` | Let every update finish, move each object into a `__object__` directory and drop `suffix` from `config.json` |
+| A path-direct `suffix` with no leading `/`, such as `.obj` or `__object__` | Appends it to the last directory name (`a/b.obj`), where 0.4 added it as a directory (`a/b/.obj`) | Let every update finish, then move each object, or add the leading `/` to `suffix` in `config.json` |
+| A path-direct id that isn't a URI, such as `collection/item`, or one with a query, a fragment, userinfo, a port, a character a URI doesn't allow (such as a space), a lower-case percent escape or one of an unreserved character, or an empty segment | Finds no object: `has` gives `false`, `open` and `purge` throw `OBJECT_NOT_FOUND`, and `create` throws `ID_INCOMPATIBLE_WITH_LAYOUT` | Use another id. The object stays where 0.4 put it |
+| A path-direct id that 0.4's URL parser rewrote: a `file:` id (0.4 left out the scheme), non-ASCII characters (0.4 percent-encoded them in the path and converted the host with IDNA), or a `,` or `;` in a host other than an arcp `name,`, `uuid,` or `ni,` host | Looks for it in a different directory | Move it to where 1.0 maps its id |
 | A storage root with no `ocfl_layout.json` | `LAYOUT_NOT_DECLARED` | Add an `ocfl_layout.json` naming the storage layout its objects are laid out by |
 | A storage root using `0006-flat-omit-prefix-storage-layout` or `0007-n-tuple-omit-prefix-storage-layout` | `UNSUPPORTED_LAYOUT` | None: 0.4 could never map an id under these layouts |
-| A path-direct id with a `.` or `..` segment (such as `a/../b`), the suffix part-way through (such as `a/__object__/b`), or a segment longer than 255 bytes in UTF-8 | Finds no object: `has` gives `false`, `open` and `purge` throw `OBJECT_NOT_FOUND`, and `create` throws `ID_INCOMPATIBLE_WITH_LAYOUT` | Use another id. 0.4 resolved the dots, so such an object sits where the resolved id maps to |
+| A path-direct id with a `.` or `..` segment (such as `https://example.org/a/../b`), the suffix part-way through (such as `https://example.org/a/__object__/b`), or a segment longer than 255 bytes in UTF-8 | Finds no object: `has` gives `false`, `open` and `purge` throw `OBJECT_NOT_FOUND`, and `create` throws `ID_INCOMPATIBLE_WITH_LAYOUT` | Use another id. 0.4 resolved the dots, so such an object sits where the resolved id maps to |
 | A flat-direct id longer than 255 bytes in UTF-8 | Finds no object: `has` gives `false`, `open` and `purge` throw `OBJECT_NOT_FOUND`, and `create` throws `ID_INCOMPATIBLE_WITH_LAYOUT` | Use another id |
 
 ### Objects in a 0003 storage root

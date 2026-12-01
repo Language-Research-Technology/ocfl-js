@@ -55,13 +55,13 @@ describe('the official OCFL fixtures', () => {
   });
 
   describe('bad objects', () => {
-    for (const { name, dir, inventory } of fixtureObjects('bad-objects')) {
+    for (const { name, dir, id, inventory } of fixtureObjects('bad-objects')) {
       // Named for the codes they break, as in E049_E050_E054_bad_version_block_values
       const codes = name.match(/^(?:E\d{3}_)+/)![0].match(/E\d{3}/g)!;
 
       it(`refuses ${name} with ${codes.join(' or ')}`, async () => {
         const isRefusal = (e: unknown) => codes.some((code) => ocflError('INVALID_OBJECT', code)(e));
-        const root = await rootHolding(name, dir, inventory.id ?? name);
+        const root = await rootHolding(name, dir, id);
         const listed = [];
         for await (const entry of root.objects()) {
           listed.push(entry);

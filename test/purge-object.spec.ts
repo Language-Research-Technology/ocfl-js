@@ -77,29 +77,29 @@ describe('root.purge', () => {
 
     it('keeps sibling objects and the parent directories they share', async () => {
       const root = await newRoot(NESTED);
-      await createObject(root, 'collection/nested/removed', { 'a.txt': 'a' });
-      await createObject(root, 'collection/sibling', { 'a.txt': 'sibling' });
+      await createObject(root, 'collection:nested/removed', { 'a.txt': 'a' });
+      await createObject(root, 'collection:sibling', { 'a.txt': 'sibling' });
 
-      await root.purge('collection/nested/removed');
+      await root.purge('collection:nested/removed');
 
       assert.ok(!fs.existsSync(path.join(root.path, 'collection', 'nested')));
-      assert.deepStrictEqual(await textFiles((await root.open('collection/sibling')).head), { 'a.txt': 'sibling' });
+      assert.deepStrictEqual(await textFiles((await root.open('collection:sibling')).head), { 'a.txt': 'sibling' });
     });
 
     it('succeeds when a parent directory left empty cannot be removed', { skip: process.getuid?.() === 0 }, async () => {
       const root = await newRoot(NESTED);
-      await createObject(root, 'collection/nested/removed', { 'a.txt': 'a' });
+      await createObject(root, 'collection:nested/removed', { 'a.txt': 'a' });
       const leftover = path.join(root.path, 'collection', 'nested');
       const readOnly = path.dirname(leftover);
       await fs.promises.chmod(readOnly, 0o555);
       try {
-        await root.purge('collection/nested/removed');
+        await root.purge('collection:nested/removed');
       } finally {
         await fs.promises.chmod(readOnly, 0o755);
       }
 
       assert.deepStrictEqual(await fs.promises.readdir(leftover), []);
-      await assert.rejects(root.open('collection/nested/removed'), ocflError('OBJECT_NOT_FOUND'));
+      await assert.rejects(root.open('collection:nested/removed'), ocflError('OBJECT_NOT_FOUND'));
     });
 
     it('lets an object with the same id be created and updated afterwards', async () => {
@@ -152,12 +152,12 @@ describe('root.purge', () => {
 
     it("leaves a sibling's update in progress alone, deleting only its own workspace directories", async () => {
       const root = await newRoot(NESTED);
-      await createObject(root, 'collection/nested/removed', { 'a.txt': 'a' });
-      const sibling = await createObject(root, 'collection/sibling', { 'a.txt': 'a' });
+      await createObject(root, 'collection:nested/removed', { 'a.txt': 'a' });
+      const sibling = await createObject(root, 'collection:sibling', { 'a.txt': 'a' });
 
       const updated = await sibling.update(DETAILS, async (draft) => {
         await writeB(draft);
-        await root.purge('collection/nested/removed');
+        await root.purge('collection:nested/removed');
         assert.ok(!fs.existsSync(path.join(workspaceOf(root), 'collection', 'nested')));
       });
 
@@ -230,13 +230,13 @@ describe('root.purge', () => {
     it('throws OBJECT_NOT_FOUND for an id whose path is too long for the file system', async () => {
       const root = await newRoot(NESTED);
 
-      await assertRefused(root, Array(20).fill('x'.repeat(250)).join('/'), 'OBJECT_NOT_FOUND');
+      await assertRefused(root, `urn:${Array(20).fill('x'.repeat(250)).join('/')}`, 'OBJECT_NOT_FOUND');
     });
 
     it('throws OBJECT_NOT_FOUND for an id with a segment too long to be the name of a directory', async () => {
       const root = await newRoot(NESTED);
 
-      await assertRefused(root, 'x'.repeat(300), 'OBJECT_NOT_FOUND');
+      await assertRefused(root, `urn:${'x'.repeat(300)}`, 'OBJECT_NOT_FOUND');
     });
 
     it('throws OBJECT_NOT_FOUND for an empty directory where the object would be, and keeps it', async () => {
@@ -272,7 +272,7 @@ describe('root.purge', () => {
       const root = await newRoot({ extensionName: PATH_DIRECT });
       await writeFiles(root.path, { 'a-file': 'keep me' });
 
-      await assertRefused(root, 'a-file/inner', 'OBJECT_ROOT_CONFLICT');
+      await assertRefused(root, 'a-file:inner', 'OBJECT_ROOT_CONFLICT');
     });
 
     it('throws INVALID_OBJECT with E060 for an object whose sidecar is that of its previous version, though purge holds the lock', async () => {
@@ -315,26 +315,26 @@ describe('root.purge', () => {
 
     it('throws INVALID_OBJECT for an object inside an object another tool wrote', async () => {
       const root = await newRoot(NESTED);
-      await createObject(root, 'outer/inner', { 'a.txt': 'a' });
-      await createObject(root, 'other', { 'a.txt': 'a' });
-      await fs.promises.cp(path.join(root.path, 'other', '__object__'), path.join(root.path, 'outer'), { recursive: true });
+      await createObject(root, 'outer:inner', { 'a.txt': 'a' });
+      await createObject(root, 'other:x', { 'a.txt': 'a' });
+      await fs.promises.cp(path.join(root.path, 'other', 'x', '__object__'), path.join(root.path, 'outer'), { recursive: true });
 
-      await assertRefused(root, 'outer/inner', 'INVALID_OBJECT', 'E082');
+      await assertRefused(root, 'outer:inner', 'INVALID_OBJECT', 'E082');
     });
 
     it('throws OBJECT_ROOT_CONFLICT for an id the layout maps to the directory of another object', async () => {
-      const root = await newRoot({ extensionName: PATH_DIRECT, omitScheme: true });
+      const root = await newRoot(NESTED);
       await createObject(root, 'https://example.org/object', { 'a.txt': 'a' });
-      await writeFiles(path.join(workspaceOf(root), 'example.org', 'object', 'v2', 'content'), { 'half-written.txt': 'keep me' });
+      await writeFiles(path.join(workspaceOf(root), 'https_example.org', 'object', '__object__', 'v2', 'content'), { 'half-written.txt': 'keep me' });
 
-      await assertRefused(root, 'http://example.org/object', 'OBJECT_ROOT_CONFLICT');
+      await assertRefused(root, 'https://example.org/object/', 'OBJECT_ROOT_CONFLICT');
     });
 
     it('throws OBJECT_NOT_FOUND for an id whose .. segment would reach the directory of another object', async () => {
       const root = await newRoot(NESTED);
-      await createObject(root, 'other', { 'a.txt': 'a' });
+      await createObject(root, 'urn:other', { 'a.txt': 'a' });
 
-      await assertRefused(root, 'mistake/../other', 'OBJECT_NOT_FOUND');
+      await assertRefused(root, 'urn:mistake/../other', 'OBJECT_NOT_FOUND');
     });
 
     for (const [where, id] of [
@@ -356,16 +356,16 @@ describe('root.purge', () => {
     it('throws OBJECT_NOT_FOUND for an object in the extensions directory', async () => {
       const root = await newRoot(NESTED);
       const donor = await newRoot(NESTED);
-      await createObject(donor, 'an-extension', { 'a.txt': 'a' });
+      await createObject(donor, 'an-extension:x', { 'a.txt': 'a' });
       await fs.promises.cp(path.join(donor.path, 'an-extension'), path.join(root.path, 'extensions', 'an-extension'), { recursive: true });
 
-      await assertRefused(root, 'extensions/an-extension', 'OBJECT_NOT_FOUND');
+      await assertRefused(root, 'extensions:an-extension/x', 'OBJECT_NOT_FOUND');
     });
 
     it("throws OBJECT_NOT_FOUND whose cause is the layout's ID_INCOMPATIBLE_WITH_LAYOUT", async () => {
       const root = await newRoot(NESTED);
 
-      const error = await rejection(root.purge('mistake/../other'), 'OBJECT_NOT_FOUND');
+      const error = await rejection(root.purge('urn:mistake/../other'), 'OBJECT_NOT_FOUND');
 
       assert.ok(ocflError('ID_INCOMPATIBLE_WITH_LAYOUT')(error.cause));
     });
@@ -485,20 +485,20 @@ describe('root.purge', () => {
     });
 
     it('throws RECOVERY_NEEDED when it is refused and its lock cannot be released, deleting nothing', async () => {
-      const root = await newRoot({ extensionName: PATH_DIRECT, omitScheme: true });
+      const root = await newRoot(NESTED);
       await createObject(root, 'https://example.org/object', { 'a.txt': 'a' });
-      const before = await snapshot(path.join(root.path, 'example.org'));
+      const before = await snapshot(path.join(root.path, 'https_example.org'));
 
       const error = await withFsFailure(
         'rm',
         (target) => path.basename(target) === 'lock',
-        () => rejection(root.purge('http://example.org/object'), 'RECOVERY_NEEDED'),
+        () => rejection(root.purge('https://example.org/object/'), 'RECOVERY_NEEDED'),
       );
 
       assert.ok(ocflError('OBJECT_ROOT_CONFLICT')(error.cause));
       await assert.rejects(root.unfinishedWrite('https://example.org/object'), ocflError('OBJECT_ROOT_CONFLICT'));
-      await recover(root, 'http://example.org/object');
-      assert.deepStrictEqual(await snapshot(path.join(root.path, 'example.org')), before);
+      await recover(root, 'https://example.org/object/');
+      assert.deepStrictEqual(await snapshot(path.join(root.path, 'https_example.org')), before);
       assert.strictEqual(await root.unfinishedWrite('https://example.org/object'), undefined);
     });
 
