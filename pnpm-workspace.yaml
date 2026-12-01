@@ -4,13 +4,17 @@ packages:
 
 update:
   githubActions: true
+  ignoreDeps:
+    # Tracks the minimum supported Node (engines.node), not the latest.
+    - "@types/node"
 
 autoDedupe: true
 saveTypes: true
 engineStrict: true
 
+lockfile:
+  includeResolutionSettings: true
+
 allowBuilds:
   # Installs the git hooks.
   lefthook: true
-  # The site's Vite pulls it in. Its build script only checks its platform binary, which pnpm installs as an optional dependency.
-  esbuild: false
