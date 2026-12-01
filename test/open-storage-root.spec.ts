@@ -162,12 +162,12 @@ describe('opening a storage root', () => {
       assert.deepStrictEqual((await openStorageRoot(rootPath)).layout, { ...HASHED_DEFAULTS, tupleSize: 4 });
     });
 
-    it('opens a root created with replace pairs', async () => {
+    it('opens a root created with a suffix', async () => {
       const rootPath = newPath();
-      await createStorageRoot(rootPath, { layout: { extensionName: PATH_DIRECT, replace: [['x', 'y']] } });
+      await createStorageRoot(rootPath, { layout: { extensionName: PATH_DIRECT, suffix: '.obj' } });
       const root = await openStorageRoot(rootPath);
-      assert.deepStrictEqual(root.layout, { extensionName: PATH_DIRECT, omitScheme: false, replace: [['x', 'y']], suffix: '/__object__' });
-      assert.strictEqual(await writeObject(rootPath, 'xa'), path.join('ya', '__object__'));
+      assert.deepStrictEqual(root.layout, { extensionName: PATH_DIRECT, suffix: '.obj' });
+      assert.strictEqual(await writeObject(rootPath, 'urn:a'), path.join('urn', 'a.obj'));
     });
 
     it('rejects a path-direct root whose extension config sets an empty suffix, naming the file', async () => {

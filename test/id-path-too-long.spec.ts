@@ -20,14 +20,15 @@ const incompatible = ocflError('ID_INCOMPATIBLE_WITH_LAYOUT');
 
 const bytes = (text: string): number => Buffer.byteLength(text);
 
-/** A path-direct id, with every segment short enough to be a name, whose object root in `root` is `length` bytes long */
+/** A path-direct `urn:` id, with every segment short enough to be a name, whose object root in `root` is `length` bytes long */
 function idWithObjectRootOf(root: StorageRoot, length: number): string {
-  const idLength = length - bytes(root.path) - 1 - OBJECT_SUFFIX.length;
-  return Array(Math.ceil(idLength / (SEGMENT.length + 1)))
+  const pathLength = length - bytes(root.path) - '/urn/'.length - OBJECT_SUFFIX.length;
+  const idPath = Array(Math.ceil(pathLength / (SEGMENT.length + 1)))
     .fill(SEGMENT)
     .join('/')
-    .slice(0, idLength)
+    .slice(0, pathLength)
     .replace(/\/$/, 'x');
+  return `urn:${idPath}`;
 }
 
 /** How much longer than its object root in `root` the content staged beside the object's lock in the workspace is */
@@ -91,8 +92,7 @@ describe('an id whose paths are too long for the file system', () => {
       const id = lockTooLong(root);
       const shallower = await temp.newRoot({ extensionName: PATH_DIRECT });
       await createObject(shallower, id, { 'a.txt': 'a' });
-      const [top = ''] = id.split('/');
-      await fs.promises.rename(path.join(shallower.path, top), path.join(root.path, top));
+      await fs.promises.rename(path.join(shallower.path, 'urn'), path.join(root.path, 'urn'));
 
       assert.deepStrictEqual(await textFiles((await root.open(id)).head), { 'a.txt': 'a' });
       assert.strictEqual(await root.unfinishedWrite(id), undefined);
@@ -116,7 +116,7 @@ describe('an id whose paths are too long for the file system', () => {
     const logicalPath = Array(20).fill('y'.repeat(250)).join('/');
     const before = await everything(root.path);
 
-    await assert.rejects(createObject(root, 'a', { [logicalPath]: 'a' }), { code: 'ENAMETOOLONG' });
+    await assert.rejects(createObject(root, 'urn:a', { [logicalPath]: 'a' }), { code: 'ENAMETOOLONG' });
 
     assert.deepStrictEqual(await everything(root.path), before);
   });

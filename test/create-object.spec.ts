@@ -274,10 +274,10 @@ describe('creating an object', () => {
 
     it('throws OBJECT_ROOT_CONFLICT for a place inside an object another tool wrote', async () => {
       const root = await newRoot({ extensionName: PATH_DIRECT });
-      await createObject(root, 'other', { 'a.txt': 'one' });
-      await fs.promises.cp(path.join(root.path, 'other', '__object__'), path.join(root.path, 'outer'), { recursive: true });
-      await assertRefused(root, 'outer/inner', ocflError('OBJECT_ROOT_CONFLICT'));
-      await assertRefused(root, 'outer/deep/inner', ocflError('OBJECT_ROOT_CONFLICT'));
+      await createObject(root, 'urn:other', { 'a.txt': 'one' });
+      await fs.promises.cp(path.join(root.path, 'urn', 'other', '__object__'), path.join(root.path, 'urn', 'outer'), { recursive: true });
+      await assertRefused(root, 'urn:outer/inner', ocflError('OBJECT_ROOT_CONFLICT'));
+      await assertRefused(root, 'urn:outer/deep/inner', ocflError('OBJECT_ROOT_CONFLICT'));
     });
 
     it('throws ID_INCOMPATIBLE_WITH_LAYOUT for an id the layout cannot place', async () => {
@@ -286,7 +286,7 @@ describe('creating an object', () => {
       await assertRefused(root, 'extensions', ocflError('ID_INCOMPATIBLE_WITH_LAYOUT', { objectId: 'extensions' }));
     });
 
-    for (const id of ['../x', 'a/../../x', 'a/./b', 'extensions/foo']) {
+    for (const id of ['urn:../x', 'urn:a/../../x', 'urn:a/./b', 'extensions:foo', 'a/b']) {
       it(`throws ID_INCOMPATIBLE_WITH_LAYOUT for the path-direct id ${id}, writing nothing in or beside the storage root`, async () => {
         const root = await newRoot({ extensionName: PATH_DIRECT });
         const beside = await fs.promises.readdir(path.dirname(root.path));
@@ -297,8 +297,8 @@ describe('creating an object', () => {
 
     for (const [layout, id] of [
       [FLAT.extensionName, 'é'.repeat(200)],
-      [PATH_DIRECT, 'é'.repeat(200)],
-      [PATH_DIRECT, `a/${'x'.repeat(300)}/b`],
+      [PATH_DIRECT, `urn:${'é'.repeat(200)}`],
+      [PATH_DIRECT, `urn:a/${'x'.repeat(300)}/b`],
     ] as const) {
       it(`throws ID_INCOMPATIBLE_WITH_LAYOUT for a ${layout} id ${id.length} characters long, which no file system can name`, async () => {
         const root = await newRoot({ extensionName: layout });

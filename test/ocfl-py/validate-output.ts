@@ -130,11 +130,7 @@ try {
   }
 
   // Objects other tools wrote, updated by this library
-  for (const {
-    name,
-    dir,
-    inventory: { id = name },
-  } of fixtureObjects('good-objects')) {
+  for (const { name, dir, id } of fixtureObjects('good-objects')) {
     const label = `fixture ${name}, updated`;
     await attempt(label, async () => {
       const rootPath = path.join(temp, `fixture-${name}`);

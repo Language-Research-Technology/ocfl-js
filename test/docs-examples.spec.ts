@@ -26,7 +26,7 @@ describe('the object roots that the docs examples state', () => {
 
   it('the home page example of layout options, with and without the option', () => {
     const options: LayoutConfig[] = [
-      { extensionName: PATH_DIRECT, omitScheme: true },
+      { extensionName: PATH_DIRECT, suffix: '.object' },
       { extensionName: HASHED, shortObjectRoot: true },
     ];
     const statements = [...example('index/choose-layout.ts').matchAll(/\/\/ (\S+) is stored in (\S+), not (\S+)\nawait createStorageRoot\('([^']+)'/g)];

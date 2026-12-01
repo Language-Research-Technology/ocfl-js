@@ -479,13 +479,13 @@ describe('with a layout whose object paths are deep', () => {
 
   it("doesn't list a copy of a lock in a version left in the workspace with no lock", async () => {
     const root = await newRoot({ extensionName: PATH_DIRECT });
-    await createObject(root, 'corpus/item', { 'a.txt': 'a' });
-    const copy = JSON.stringify({ id: 'corpus/item', operation: 'update', lockedAt: new Date().toISOString(), objectRootExisted: true });
-    await fs.promises.mkdir(path.join(workspaceOf(root), 'corpus', 'item', '__object__', 'v2', 'content'), { recursive: true });
-    await fs.promises.writeFile(path.join(workspaceOf(root), 'corpus', 'item', '__object__', 'v2', 'content', 'lock'), copy);
+    await createObject(root, 'urn:corpus/item', { 'a.txt': 'a' });
+    const copy = JSON.stringify({ id: 'urn:corpus/item', operation: 'update', lockedAt: new Date().toISOString(), objectRootExisted: true });
+    await fs.promises.mkdir(path.join(workspaceOf(root), 'urn', 'corpus', 'item', '__object__', 'v2', 'content'), { recursive: true });
+    await fs.promises.writeFile(path.join(workspaceOf(root), 'urn', 'corpus', 'item', '__object__', 'v2', 'content', 'lock'), copy);
 
     assert.deepStrictEqual(await listed(root), []);
-    assert.strictEqual(await root.unfinishedWrite('corpus/item'), undefined);
+    assert.strictEqual(await root.unfinishedWrite('urn:corpus/item'), undefined);
   });
 });
 

@@ -88,16 +88,16 @@ The first three are registered [OCFL community extensions](https://ocfl.github.i
 
 You choose the storage layout once, when you create the storage root. The library has no way to change it later: every object root would have to move.
 
-- **You want to find an object by its id when you browse the storage root:** `000N-path-direct-storage-layout`. Each `/` in the id becomes a directory, so ids that share a start, such as every item of one collection, sit together. Directories grow as wide as your ids do.
+- **You want to find an object by its id when you browse the storage root:** `000N-path-direct-storage-layout`. Every id must be a URI, such as `arcp://name,corpus/item/1`, and each `/` in its path becomes a directory, so ids that share a start, such as every item of one collection, sit together. Directories grow as wide as your ids do. It maps ids as the draft OCFL community extension `NNNN-uri-direct-storage-layout` does, and refuses an id that extension doesn't allow, such as one with a query, a port or a lower-case percent escape.
 - **You want objects spread evenly, whatever their ids:** `0004-hashed-n-tuple-storage-layout`, the layout [Getting started](/ocfl-js/guides/getting-started/) uses. With the defaults, each of the three levels of directories above an object root has at most 4096 entries, one for each three hex digits, so no directory gets crowded.
 - **You want that spread, and the id readable on disk:** `0003-hash-and-id-n-tuple-storage-layout`. The last directory is the percent-encoded id, cut to its first 100 characters and followed by the digest when it is longer.
 - **You have few objects with short, simple ids:** `0002-flat-direct-storage-layout`. Every object root is directly in the storage root, so it doesn't suit thousands of objects, and an id can't contain `/`.
 
-Two parameters make the paths shorter:
+Two parameters change the paths:
 
 <Code code={chooseLayout} lang="ts" />
 
-- **`omitScheme`** leaves the URI scheme, such as `arcp`, out of the first directory of a path-direct path. Use it when every id has the same scheme. Ids that differ only in their scheme then map to the same object root.
+- **`suffix`** marks a path-direct object root. It is `/__object__` by default, a directory of its own; without a leading `/`, such as `.object`, it extends the last directory's name instead, so paths are one level shallower.
 - **`shortObjectRoot`** names a hashed n-tuple object root with only the part of the digest the directories above it don't already spell, so paths are shorter. It can't be set when the tuples use the whole digest.
 
 See the [API reference](/ocfl-js/api/readme/) for every function, type and layout parameter.

@@ -37,11 +37,11 @@ const layouts: {
   },
   {
     name: '000N-path-direct-storage-layout',
-    id: 'a/b',
-    defaults: { omitScheme: false, replace: [], suffix: '/__object__' },
-    byDefault: 'a/b/__object__',
-    params: { suffix: '/obj' },
-    byConfig: 'a/b/obj',
+    id: 'urn:a/b',
+    defaults: { suffix: '/__object__' },
+    byDefault: 'urn/a/b/__object__',
+    params: { suffix: '.obj' },
+    byConfig: 'urn/a/b.obj',
   },
 ];
 
@@ -117,32 +117,12 @@ describe('choosing the layout of a new storage root', () => {
     assert.ok(Object.isFrozen(root.layout));
   });
 
-  it('cannot have the replace pairs of its layout changed, nor the defaults of later storage roots', async () => {
-    const PATH_DIRECT = '000N-path-direct-storage-layout';
-    const root = await createStorageRoot(rootPath, { layout: { extensionName: PATH_DIRECT } });
-    assert.ok(root.layout.extensionName === PATH_DIRECT);
-    const { replace } = root.layout;
-    assert.throws(() => (replace as unknown as string[][]).push(['x', 'y']), TypeError);
-    const later = await createStorageRoot(path.join(dir, 'later'), { layout: { extensionName: PATH_DIRECT } });
-    assert.deepStrictEqual(later.layout, { extensionName: PATH_DIRECT, omitScheme: false, replace: [], suffix: '/__object__' });
-  });
-
-  it('keeps its replace pairs when the caller later changes the array it passed', async () => {
-    const PATH_DIRECT = '000N-path-direct-storage-layout';
-    const replace: [string, string][] = [['x', 'y']];
-    const root = await createStorageRoot(rootPath, { layout: { extensionName: PATH_DIRECT, replace } });
-    replace[0]![1] = 'z';
-    replace.push(['a', 'b']);
-    assert.ok(root.layout.extensionName === PATH_DIRECT);
-    assert.deepStrictEqual(root.layout.replace, [['x', 'y']]);
-  });
-
   it('records the layout as it was when createStorageRoot was called, whatever the caller changes meanwhile', async () => {
     const PATH_DIRECT = '000N-path-direct-storage-layout';
-    const replace = [['x', 'y']] as [string, string][];
-    const creating = createStorageRoot(rootPath, { layout: { extensionName: PATH_DIRECT, replace } });
-    replace.push(['a', 1] as never);
-    const expected = { extensionName: PATH_DIRECT, omitScheme: false, replace: [['x', 'y']], suffix: '/__object__' };
+    const layout = { extensionName: PATH_DIRECT, suffix: '.obj' } as const;
+    const creating = createStorageRoot(rootPath, { layout });
+    (layout as { suffix: unknown }).suffix = 5;
+    const expected = { extensionName: PATH_DIRECT, suffix: '.obj' };
     assert.deepStrictEqual((await creating).layout, expected);
     assert.deepStrictEqual((await openStorageRoot(rootPath)).layout, expected);
   });
@@ -154,7 +134,7 @@ describe('choosing the layout of a new storage root', () => {
   });
 
   it('rejects a layout holding a value that is not plain data', async () => {
-    const layout = { extensionName: '000N-path-direct-storage-layout', replace: [['a', 'b'], () => 'c'] };
+    const layout = { extensionName: HASHED, tupleSize: () => 2 };
     await assert.rejects(createStorageRoot(rootPath, { layout: layout as never }), misuse);
     assert.ok(!fs.existsSync(rootPath), 'the directory was made');
   });

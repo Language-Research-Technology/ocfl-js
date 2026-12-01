@@ -108,7 +108,7 @@ None of these is retryable as it stands. Fix the call, or the file system. An ab
 
 ### `ID_INCOMPATIBLE_WITH_LAYOUT`
 
-**Cause:** a writer was given an id the storage root's storage layout can't place an object with. Either the storage layout can't map the id, or it maps it somewhere an object can't go: the storage root itself, outside it, the `extensions` directory, or a path too long for the file system (with the path-direct storage layout, an id of many long segments). Each storage layout has its own rules. For example, `0002-flat-direct-storage-layout` refuses an id with a `/` in it, `.`, `..`, `extensions`, or an id longer than 255 bytes, and the path-direct storage layout refuses an id with `.` or `..` segments, or one that ends with or contains its suffix.
+**Cause:** a writer was given an id the storage root's storage layout can't place an object with. Either the storage layout can't map the id, or it maps it somewhere an object can't go: the storage root itself, outside it, the `extensions` directory, or a path too long for the file system (with the path-direct storage layout, an id of many long segments). Each storage layout has its own rules. For example, `0002-flat-direct-storage-layout` refuses an id with a `/` in it, `.`, `..`, `extensions`, or an id longer than 255 bytes, and the path-direct storage layout refuses an id that isn't a URI, or that the URI direct extension it follows refuses, such as one with a query, a port, a `.` or `..` segment, or its suffix part-way through.
 
 `create` and `purge` also throw it when the object's lock in the workspace would be too long for the file system, even if its directory isn't, so such an object can be opened but not changed.
 

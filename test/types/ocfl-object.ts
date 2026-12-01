@@ -3,7 +3,7 @@ import type { Draft, FixityProblem, OcflFile, OcflObject, StorageRoot, StreamOpt
 
 export async function openTakesOnlyAnId(root: StorageRoot): Promise<OcflObject> {
   // @ts-expect-error an object is opened by its id, not its path
-  await root.open({ root: 'object_1' });
+  await root.open({ root: 'http_example.org/minimal_no_content/__object__' });
   // @ts-expect-error the id is required
   await root.open();
   return root.open('an-id');

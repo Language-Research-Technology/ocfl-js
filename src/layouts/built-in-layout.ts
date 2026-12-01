@@ -9,14 +9,12 @@ export interface OcflExtensionConfig {
   [key: string]: unknown;
 }
 
-const typeName = (value: unknown) => (Array.isArray(value) ? 'array' : typeof value);
-
 /** @throws `TypeError` if `value` holds anything but plain data */
 function ownCopy(name: string, value: unknown): unknown {
   try {
     return structuredClone(value);
   } catch (error) {
-    throw new TypeError(`Layout parameter ${name} must hold only strings, numbers, booleans and arrays of them.`, { cause: error });
+    throw new TypeError(`Layout parameter ${name} must hold only strings, numbers and booleans.`, { cause: error });
   }
 }
 
@@ -53,9 +51,10 @@ export abstract class BuiltInLayout<C extends object = object> {
   constructor(config?: OcflExtensionConfig, defaultConfig?: C) {
     const { parameters, setNames } = mergeParameters(defaultConfig, config);
     for (const name of setNames) {
-      const expected = typeName((defaultConfig as OcflExtensionConfig)[name]);
-      if (typeName(parameters[name]) !== expected) {
-        throw new TypeError(`Layout parameter ${name} must be ${/^[aeiou]/.test(expected) ? 'an' : 'a'} ${expected}, not ${inspect(parameters[name])}.`);
+      // Every parameter's default is a string, number or boolean
+      const expected = typeof (defaultConfig as OcflExtensionConfig)[name];
+      if (typeof parameters[name] !== expected) {
+        throw new TypeError(`Layout parameter ${name} must be a ${expected}, not ${inspect(parameters[name])}.`);
       }
     }
     this.parameters = Object.freeze(parameters) as Readonly<C>;

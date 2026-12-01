@@ -115,7 +115,7 @@ describe('root.objects', () => {
 
     it('is named from the storage root with / between directories, however deep it is', async () => {
       const root = await newRoot({ extensionName: PATH_DIRECT });
-      await createObject(root, 'deep/nested/corrupt', { 'a.txt': 'a' });
+      await createObject(root, 'deep:nested/corrupt', { 'a.txt': 'a' });
       await fs.promises.writeFile(path.join(root.path, 'deep', 'nested', 'corrupt', '__object__', 'inventory.json'), '{ not json');
 
       const { damaged } = await listed(root);
@@ -179,14 +179,14 @@ describe('root.objects', () => {
 
     it('is reported, not searched for objects, when its object declaration is invalid', async () => {
       const root = await newRoot({ extensionName: PATH_DIRECT });
-      await createObject(root, 'good', { 'a.txt': 'a' });
+      await createObject(root, 'urn:good', { 'a.txt': 'a' });
       const damagedDir = path.join(root.path, 'damaged');
-      await fs.promises.cp(path.join(root.path, 'good', '__object__'), path.join(damagedDir, 'inner'), { recursive: true });
+      await fs.promises.cp(path.join(root.path, 'urn', 'good', '__object__'), path.join(damagedDir, 'inner'), { recursive: true });
       await writeFiles(damagedDir, { '0=ocfl_object_1.1': 'wrong\n' });
 
       const { ids, damaged } = await listed(root);
 
-      assert.deepStrictEqual(ids, ['good']);
+      assert.deepStrictEqual(ids, ['urn:good']);
       assert.deepStrictEqual(damaged, [{ status: 'damaged', code: 'INVALID_OBJECT', ocflCode: 'E007', objectRoot: 'damaged' }]);
     });
 
@@ -295,8 +295,8 @@ describe('root.objects', () => {
 
   it('leaves out a directory that is removed before the listing reaches it', async () => {
     const root = await newRoot({ extensionName: PATH_DIRECT });
-    await createObject(root, 'kept/a', { 'a.txt': 'a' });
-    await createObject(root, 'gone/b', { 'a.txt': 'b' });
+    await createObject(root, 'kept:a', { 'a.txt': 'a' });
+    await createObject(root, 'gone:b', { 'a.txt': 'b' });
     const gone = path.join(root.path, 'gone');
     const real = fs.promises.opendir;
     mock.method(fs.promises, 'opendir', async (...args: Parameters<typeof real>) => {
@@ -308,7 +308,7 @@ describe('root.objects', () => {
 
     const { ids, damaged } = await listed(root);
 
-    assert.deepStrictEqual(ids, ['kept/a']);
+    assert.deepStrictEqual(ids, ['kept:a']);
     assert.deepStrictEqual(damaged, []);
   });
 

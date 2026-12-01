@@ -374,20 +374,20 @@ describe('opening an object', () => {
 
     it('throws OBJECT_ROOT_CONFLICT when the place of the id is a file, or below one', async () => {
       const root = await newRoot({ extensionName: PATH_DIRECT });
-      await writeFiles(root.path, { 'a-file': 'not an object', 'b/__object__': 'not an object' });
-      await assert.rejects(root.open('b'), ocflError('OBJECT_ROOT_CONFLICT'));
-      await assert.rejects(root.open('a-file'), ocflError('OBJECT_ROOT_CONFLICT'));
-      await assert.rejects(root.open('a-file/below'), ocflError('OBJECT_ROOT_CONFLICT'));
+      await writeFiles(root.path, { 'a-file': 'not an object', 'b/x/__object__': 'not an object' });
+      await assert.rejects(root.open('b:x'), ocflError('OBJECT_ROOT_CONFLICT'));
+      await assert.rejects(root.open('a-file:x'), ocflError('OBJECT_ROOT_CONFLICT'));
+      await assert.rejects(root.open('a-file:x/below'), ocflError('OBJECT_ROOT_CONFLICT'));
     });
 
     it('throws OBJECT_NOT_FOUND for an id with a segment too long to be the name of a directory', async () => {
       const root = await newRoot({ extensionName: PATH_DIRECT });
-      await assert.rejects(root.open('x'.repeat(300)), ocflError('OBJECT_NOT_FOUND'));
+      await assert.rejects(root.open(`urn:${'x'.repeat(300)}`), ocflError('OBJECT_NOT_FOUND'));
     });
 
     it('throws OBJECT_NOT_FOUND for an id whose path is too long for the file system', async () => {
       const root = await newRoot({ extensionName: PATH_DIRECT });
-      await assert.rejects(root.open(Array(20).fill('x'.repeat(250)).join('/')), ocflError('OBJECT_NOT_FOUND'));
+      await assert.rejects(root.open(`urn:${Array(20).fill('x'.repeat(250)).join('/')}`), ocflError('OBJECT_NOT_FOUND'));
     });
   });
 
@@ -782,21 +782,21 @@ describe('opening an object', () => {
     /** A path-direct storage root holding the objects `ids`, and then at `outer` an object another tool wrote where the layout puts none */
     const holdingForeignOuter = async (...ids: string[]) => {
       const nesting = await newRoot({ extensionName: PATH_DIRECT });
-      for (const id of [...ids, 'other']) {
+      for (const id of [...ids, 'other:x']) {
         await writeVersions(nesting.path, id, [{ 'a.txt': 'abc' }]);
       }
-      await fs.promises.cp(path.join(nesting.path, 'other', '__object__'), path.join(nesting.path, 'outer'), { recursive: true });
+      await fs.promises.cp(path.join(nesting.path, 'other', 'x', '__object__'), path.join(nesting.path, 'outer'), { recursive: true });
       return nesting;
     };
 
     it('throws INVALID_OBJECT with E082 for an object nested inside another object', async () => {
-      const nesting = await holdingForeignOuter('outer/deep/inner');
-      await assert.rejects(nesting.open('outer/deep/inner'), invalid('E082'));
+      const nesting = await holdingForeignOuter('outer:deep/inner');
+      await assert.rejects(nesting.open('outer:deep/inner'), invalid('E082'));
     });
 
     it('throws OBJECT_NOT_FOUND for an id that would be nested inside another object but has no object', async () => {
       const nesting = await holdingForeignOuter();
-      await assert.rejects(nesting.open('outer/inner'), ocflError('OBJECT_NOT_FOUND'));
+      await assert.rejects(nesting.open('outer:inner'), ocflError('OBJECT_NOT_FOUND'));
     });
 
     it('passes on a file system error from reading the inventory', async () => {
@@ -813,7 +813,7 @@ describe('opening an object', () => {
   describe('an id that does not belong where it maps', () => {
     const notFound = ocflError('OBJECT_NOT_FOUND');
 
-    for (const id of ['../x', 'a/../../x', 'a/./b', 'extensions/foo']) {
+    for (const id of ['urn:../x', 'urn:a/../../x', 'urn:a/./b', 'extensions:foo']) {
       it(`throws OBJECT_NOT_FOUND for the path-direct id ${id}`, async () => {
         const root = await newRoot({ extensionName: PATH_DIRECT });
         await assert.rejects(root.open(id), notFound);
@@ -822,20 +822,27 @@ describe('opening an object', () => {
 
     it("throws OBJECT_NOT_FOUND whose cause is the layout's ID_INCOMPATIBLE_WITH_LAYOUT", async () => {
       const root = await newRoot({ extensionName: PATH_DIRECT });
-      const error = await rejection(root.open('a/../b'), 'OBJECT_NOT_FOUND');
+      const error = await rejection(root.open('urn:a/../b'), 'OBJECT_NOT_FOUND');
       assert.match(error.message, /storage layout can't place this id/);
       assert.ok(ocflError('ID_INCOMPATIBLE_WITH_LAYOUT')(error.cause));
     });
 
     it('throws OBJECT_NOT_FOUND for an id the layout maps into the extensions directory', async () => {
       const root = await newRoot({ extensionName: PATH_DIRECT });
-      await assert.rejects(root.open('extensions/ocfl-js-workspace/an-object'), notFound);
-      await assert.rejects(root.open('Extensions/an-object'), notFound);
+      await assert.rejects(root.open('extensions:ocfl-js-workspace/an-object'), notFound);
+      await assert.rejects(root.open('Extensions:an-object'), notFound);
+    });
+
+    it('throws OBJECT_NOT_FOUND for an id a layout maps to the extensions directory in another case', async () => {
+      const root = await newRoot(FLAT);
+      const error = await rejection(root.open('EXTENSIONS'), 'OBJECT_NOT_FOUND');
+      assert.ok(ocflError('ID_INCOMPATIBLE_WITH_LAYOUT')(error.cause));
+      assert.match((error.cause as Error).message, /maps to "EXTENSIONS", which can't hold an object/);
     });
 
     it('gives has() false and unfinishedWrite() undefined for an id the layout maps outside the storage root or into extensions', async () => {
       const root = await newRoot({ extensionName: PATH_DIRECT });
-      for (const id of ['../x', 'a/../../x', 'extensions/foo', 'extensions/ocfl-js-workspace/an-object', 'Extensions/an-object']) {
+      for (const id of ['urn:../x', 'urn:a/../../x', 'extensions:foo', 'extensions:ocfl-js-workspace/an-object', 'Extensions:an-object']) {
         assert.strictEqual(await root.has(id), false, id);
         assert.strictEqual(await root.unfinishedWrite(id), undefined, id);
       }
@@ -850,11 +857,11 @@ describe('opening an object', () => {
     });
 
     it('throws OBJECT_ROOT_CONFLICT, with no ocflCode, when the directory of the id holds an object with another id', async () => {
-      const root = await newRoot({ extensionName: PATH_DIRECT, omitScheme: true });
-      await writeVersions(root.path, 'http://example.org/shared', [{ 'a.txt': 'abc' }]);
-      const error = await rejection(root.open('https://example.org/shared'), 'OBJECT_ROOT_CONFLICT');
+      const root = await newRoot({ extensionName: PATH_DIRECT });
+      await writeVersions(root.path, 'https://example.org/shared', [{ 'a.txt': 'abc' }]);
+      const error = await rejection(root.open('https://example.org/shared/'), 'OBJECT_ROOT_CONFLICT');
       assert.strictEqual(error.ocflCode, undefined);
-      assert.strictEqual((await root.open('http://example.org/shared')).id, 'http://example.org/shared');
+      assert.strictEqual((await root.open('https://example.org/shared')).id, 'https://example.org/shared');
     });
   });
 });

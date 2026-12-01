@@ -7,13 +7,21 @@ import { describe, it } from 'node:test';
 import { OcflError, openStorageRoot } from '../src/index.ts';
 import { DIGESTS_OF_ABC } from './helpers/digests-of-abc.ts';
 import { createObject, DETAILS, objectRootOf, sha512, snapshot, useTempRoots } from './helpers/drafts.ts';
-import { rewriteInventory, SPEC_EX_FULL_ID, upperCased, writeFiles, writeForeignObject, writeSpecExFullRoot } from './helpers/storage-roots.ts';
+import {
+  rewriteInventory,
+  SPEC_EX_FULL_DIR,
+  SPEC_EX_FULL_ID,
+  upperCased,
+  writeFiles,
+  writeForeignObject,
+  writeSpecExFullRoot,
+} from './helpers/storage-roots.ts';
 
 describe('checking the fixity of an object', () => {
   const temp = useTempRoots('ocfl-check-fixity-');
   let count = 0;
 
-  /** A new storage root holding a copy of the OCFL fixture object, in the directory `spec-ex-full/__object__` */
+  /** A new storage root holding a copy of the OCFL fixture object, in the directory {@link SPEC_EX_FULL_DIR} */
   async function fixtureRoot() {
     const rootPath = path.join(temp.dir, `fixture-${count++}`);
     await writeSpecExFullRoot(rootPath);
@@ -28,7 +36,7 @@ describe('checking the fixity of an object', () => {
 
   it('counts each stored file of a digest the manifest stores at more than one content path', async () => {
     const root = await fixtureRoot();
-    const objectRoot = path.join(root.path, 'spec-ex-full', '__object__');
+    const objectRoot = path.join(root.path, SPEC_EX_FULL_DIR);
     await rewriteInventory(objectRoot, (inventory) => {
       inventory.manifest![sha512('')]!.push('v1/content/empty-copy.txt');
     });
@@ -39,17 +47,17 @@ describe('checking the fixity of an object', () => {
 
   it('names a stored file by its path from the storage root, with / between directories', async () => {
     const root = await fixtureRoot();
-    await fs.promises.rm(path.join(root.path, 'spec-ex-full', '__object__', 'v1', 'content', 'image.tiff'));
+    await fs.promises.rm(path.join(root.path, SPEC_EX_FULL_DIR, 'v1', 'content', 'image.tiff'));
     const object = await root.open(SPEC_EX_FULL_ID);
     assert.deepStrictEqual(
       (await object.checkFixity()).problems.map(({ storedFile }) => storedFile),
-      ['spec-ex-full/__object__/v1/content/image.tiff'],
+      [`${SPEC_EX_FULL_DIR}/v1/content/image.tiff`],
     );
   });
 
   it('lists every version and logical path a stored file backs, by version then path', async () => {
     const root = await fixtureRoot();
-    await fs.promises.rm(path.join(root.path, 'spec-ex-full', '__object__', 'v1', 'content', 'empty.txt'));
+    await fs.promises.rm(path.join(root.path, SPEC_EX_FULL_DIR, 'v1', 'content', 'empty.txt'));
     const object = await root.open(SPEC_EX_FULL_ID);
     assert.deepStrictEqual(
       (await object.checkFixity()).problems.map(({ affects }) => affects),
@@ -66,7 +74,7 @@ describe('checking the fixity of an object', () => {
 
   it('checks and lists only the logical paths that read each stored file, when the manifest stores its digest at more than one', async () => {
     const root = await fixtureRoot();
-    const objectRoot = path.join(root.path, 'spec-ex-full', '__object__');
+    const objectRoot = path.join(root.path, SPEC_EX_FULL_DIR);
     await rewriteInventory(objectRoot, (inventory) => {
       inventory.manifest![sha512('')]!.push('v1/content/empty-copy.txt');
     });
@@ -74,10 +82,10 @@ describe('checking the fixity of an object', () => {
     const object = await root.open(SPEC_EX_FULL_ID);
     assert.deepStrictEqual(await object.checkFixity(), {
       problems: [
-        { kind: 'missing', storedFile: 'spec-ex-full/__object__/v1/content/empty-copy.txt', affects: [], expected: sha512('') },
+        { kind: 'missing', storedFile: `${SPEC_EX_FULL_DIR}/v1/content/empty-copy.txt`, affects: [], expected: sha512('') },
         {
           kind: 'missing',
-          storedFile: 'spec-ex-full/__object__/v1/content/empty.txt',
+          storedFile: `${SPEC_EX_FULL_DIR}/v1/content/empty.txt`,
           affects: [
             { version: 1, path: 'empty.txt' },
             { version: 2, path: 'empty.txt' },
@@ -214,14 +222,14 @@ describe('checking the fixity of an object', () => {
 
   it('ignores files on disk that are not in the manifest', async () => {
     const root = await fixtureRoot();
-    await writeFiles(path.join(root.path, 'spec-ex-full', '__object__'), { 'v1/content/extra.txt': 'extra', 'extra.txt': 'extra' });
+    await writeFiles(path.join(root.path, SPEC_EX_FULL_DIR), { 'v1/content/extra.txt': 'extra', 'extra.txt': 'extra' });
     const object = await root.open(SPEC_EX_FULL_ID);
     assert.deepStrictEqual((await object.checkFixity()).problems, []);
   });
 
   it('ignores the fixity block, even when a value in it is wrong', async () => {
     const root = await fixtureRoot();
-    await rewriteInventory(path.join(root.path, 'spec-ex-full', '__object__'), (inventory) => {
+    await rewriteInventory(path.join(root.path, SPEC_EX_FULL_DIR), (inventory) => {
       inventory.fixity = { md5: { [DIGESTS_OF_ABC.md5]: ['v1/content/foo/bar.xml'] } };
     });
     const object = await root.open(SPEC_EX_FULL_ID);
