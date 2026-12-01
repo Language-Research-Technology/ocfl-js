@@ -4,6 +4,9 @@ packages:
 
 update:
   githubActions: true
+  ignoreDeps:
+    # Tracks the minimum supported Node (engines.node), not the latest.
+    - "@types/node"
 
 autoDedupe: true
 saveTypes: true
