@@ -9,6 +9,9 @@ autoDedupe: true
 saveTypes: true
 engineStrict: true
 
+lockfile:
+  includeResolutionSettings: true
+
 allowBuilds:
   # Installs the git hooks.
   lefthook: true

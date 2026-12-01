@@ -61,7 +61,7 @@
     "coverage": "node --experimental-test-coverage --test-coverage-include='src/**' --test-coverage-include-all --test-coverage-lines=100 --test-coverage-branches=100 --test-coverage-functions=100 --test 'test/**/*.spec.ts'",
     "lint:docs": "pnpm build && pnpm --dir website check:examples && pnpm --dir website build"
   },
-  "packageManager": "pnpm@12.18.0",
+  "packageManager": "pnpm@12.25.1",
   "devDependencies": {
     "@arethetypeswrong/cli": "^0.18.5",
     "@biomejs/biome": "^2.6.6",
