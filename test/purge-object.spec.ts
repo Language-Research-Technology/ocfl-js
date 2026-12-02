@@ -220,6 +220,14 @@ describe('root.purge', () => {
   });
 
   describe('of something that is not the object', () => {
+    it('throws a TypeError for an id with a lone surrogate, leaving the object with the id spelled with U+FFFD', async () => {
+      const root = await newRoot({ extensionName: HASHED });
+      await objectAtV1(root, 'a\uFFFD');
+
+      await assert.rejects(root.purge('a\uD800'), TypeError);
+      assert.strictEqual(await root.has('a\uFFFD'), true);
+    });
+
     it('throws OBJECT_NOT_FOUND for an id with no object', async () => {
       const root = await newRoot();
 

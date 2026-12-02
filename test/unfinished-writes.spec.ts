@@ -331,6 +331,12 @@ describe('root.unfinishedWrite', () => {
 
     await assert.rejects(root.unfinishedWrite(''), TypeError);
   });
+
+  it('throws a TypeError for an id with a lone surrogate', async () => {
+    const root = await newRoot();
+
+    await assert.rejects(root.unfinishedWrite('a\uD800'), TypeError);
+  });
 });
 
 describe('write.recover', () => {

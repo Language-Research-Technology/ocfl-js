@@ -95,6 +95,7 @@ describe('the 000N path direct layout', () => {
 
   const refusals: [rule: string, ids: string[]][] = [
     ['is not a URI', ['', ':x', '1a:b', '-a:b', '//example.org/a', '/a/b', 'a']],
+    ['is not valid Unicode', ['https://example.org/a\uD800', 'https://example.org/a\uDC00', 'urn:\uDE00x', 'https://ex\uD83D.org/a']],
     [
       'has a character RFC 3986 does not allow',
       ['https://example.org/a b', 'https://example.org/a"b', 'https://example.org/<a>', 'https://example.org/a^b', 'https://example.org/a`b'],
