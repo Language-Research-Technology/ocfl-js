@@ -10,11 +10,11 @@ Include the version of `@ocfl/ocfl-fs` and Node.js you're using, what an attacke
 
 ## Supported versions
 
-Until 1.0.0 is out, fixes are released only as the next `1.0.0-beta` prerelease, under the `beta` dist-tag (`pnpm add @ocfl/ocfl-fs@beta`). The npm `latest` tag still points at 0.4.0, which doesn't get fixes.
+Fixes are released in the next 1.x version, under the `latest` dist-tag.
 
 | Version       | Gets fixes |
 | ------------- | ---------- |
-| 1.0.0 betas   | Yes        |
+| 1.x           | Yes        |
 | 0.4 and older | No         |
 
 To upgrade from 0.x, see [Upgrading from 0.x](https://language-research-technology.github.io/ocfl-js/guides/upgrading-from-0-x/).
