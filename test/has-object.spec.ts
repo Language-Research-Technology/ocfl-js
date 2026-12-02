@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describe, it } from 'node:test';
 import { DETAILS, lockObject, objectRootOf, useTempRoots, writeB } from './helpers/drafts.ts';
+import { PATH_DIRECT } from './helpers/layouts.ts';
 import { ocflError } from './helpers/ocfl-error.ts';
 import { writeFiles } from './helpers/storage-roots.ts';
 
@@ -61,6 +62,12 @@ describe('testing whether an object exists', () => {
     const root = await temp.newRoot();
     await assert.rejects(root.has(''), TypeError);
     await assert.rejects(root.has(undefined as unknown as string), TypeError);
+  });
+
+  it('throws TypeError for an id with a lone surrogate, even when the id spelled with U+FFFD exists', async () => {
+    const root = await temp.newRoot({ extensionName: PATH_DIRECT });
+    await root.create('urn:a\uFFFD', DETAILS, writeB);
+    await assert.rejects(root.has('urn:a\uD800'), TypeError);
   });
 
   it("is false for an id the layout can't place", async () => {

@@ -60,6 +60,11 @@ describe('opening an object', () => {
     await assert.rejects(root.open(undefined as never), TypeError);
   });
 
+  it('throws a TypeError for an id with a lone surrogate', async () => {
+    const root = await openStorageRoot(STORAGE_FIXTURE);
+    await assert.rejects(root.open('http://example.org/a\uD800'), TypeError);
+  });
+
   it('cannot have its properties changed', async () => {
     const root = await openStorageRoot(STORAGE_FIXTURE);
     const object = await root.open('http://example.org/minimal_no_content');

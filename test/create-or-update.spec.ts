@@ -47,6 +47,14 @@ describe('root.createOrUpdate', () => {
     assert.deepStrictEqual(await textFiles(object.head), { 'c.txt': 'c' });
   });
 
+  it('throws a TypeError for an id with a lone surrogate, leaving the object with the id spelled with U+FFFD', async () => {
+    const root = await newRoot();
+    await root.create('a\uFFFD', DETAILS, writeC);
+
+    await assert.rejects(root.createOrUpdate('a\uD800', DETAILS, writeC), TypeError);
+    assert.strictEqual((await root.open('a\uFFFD')).head.number, 1);
+  });
+
   it('refuses an option create has not, naming createOrUpdate, and writes nothing', async () => {
     const root = await newRoot();
 

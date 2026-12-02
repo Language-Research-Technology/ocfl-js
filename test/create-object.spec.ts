@@ -61,6 +61,16 @@ describe('creating an object', () => {
     await assertVersionValid(objectRootOf(root, 'an-object'), 'v1');
   });
 
+  for (const layout of [FLAT, { extensionName: HASHED }, { extensionName: PATH_DIRECT }] as const) {
+    it(`creates and opens an object whose id has a surrogate pair in a ${layout.extensionName} storage root`, async () => {
+      const root = await newRoot(layout);
+      await createObject(root, 'urn:x\u{1F600}', { 'a.txt': 'one' });
+      const object = await root.open('urn:x\u{1F600}');
+      assert.strictEqual(object.id, 'urn:x\u{1F600}');
+      assert.deepStrictEqual(await textFiles(object.head), { 'a.txt': 'one' });
+    });
+  }
+
   it('records the message and user it was given', async () => {
     const root = await newRoot();
     const before = Date.now();
@@ -317,6 +327,8 @@ describe('creating an object', () => {
     for (const [name, id] of [
       ['a missing id', undefined],
       ['an empty id', ''],
+      ['an id with a lone high surrogate', 'urn:a\uD800'],
+      ['an id with a lone low surrogate', 'urn:a\uDC00'],
     ] as const) {
       it(`throws a TypeError for ${name}`, async () => {
         const root = await newRoot();

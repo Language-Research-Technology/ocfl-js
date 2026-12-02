@@ -58,19 +58,20 @@ A segment is a part of a path between \`/\` characters; a leading \`/\` doesn't 
 An identifier is refused, and the object isn't stored, if:
 
 1. it doesn't start with a scheme and \`:\`, so it isn't a URI;
-2. it has a character RFC 3986 doesn't allow: space, \`"\`, \`<\`, \`>\`, \`\\\`, \`^\`, \`\` \` \`\`, \`{\`, \`|\`, \`}\`, \`[\`, \`]\` or an ASCII control character (U+0000–U+001F or U+007F); non-ASCII characters are allowed;
-3. it has a \`%\` not followed by two hexadecimal digits;
-4. it has a percent escape with lower-case hexadecimal digits, or one that encodes an unreserved character (\`%41\`, \`%2E\`);
-5. it has a query or a fragment, even an empty one;
-6. its authority has userinfo, a port (even an empty one) or an IP-literal host;
-7. its path has an empty segment, other than the one a single trailing \`/\` leaves;
-8. a segment of its object root path is \`.\` or \`..\`, including one made from an \`arcp\` \`ni,\` host;
-9. its scheme is \`arcp\` and its host is \`name,\` or \`uuid,\` with nothing after it, or starts with \`ni,\` without a non-empty hash algorithm, \`;\` and non-empty hash value;
-10. it has no host, or an empty one, and nothing is left of its path after step 6 (\`urn:\`, \`arcp://\`, \`file:///\`);
-11. the first segment of its object root path is \`extensions\` or starts with \`ocfl_\`, compared ASCII case-insensitively;
-12. it isn't in Unicode Normalization Form C;
-13. a segment of its object root path is longer than ${MAX_NAME_BYTES} bytes in UTF-8;
-14. the path of a directory above its object root ends with \`suffix\`, compared ASCII case-insensitively (\`https://example.org/a/__object__/b\`): that directory could be another identifier's object root.
+2. it isn't valid Unicode (for example, it contains a lone surrogate);
+3. it has a character RFC 3986 doesn't allow: space, \`"\`, \`<\`, \`>\`, \`\\\`, \`^\`, \`\` \` \`\`, \`{\`, \`|\`, \`}\`, \`[\`, \`]\` or an ASCII control character (U+0000–U+001F or U+007F); non-ASCII characters are allowed;
+4. it has a \`%\` not followed by two hexadecimal digits;
+5. it has a percent escape with lower-case hexadecimal digits, or one that encodes an unreserved character (\`%41\`, \`%2E\`);
+6. it has a query or a fragment, even an empty one;
+7. its authority has userinfo, a port (even an empty one) or an IP-literal host;
+8. its path has an empty segment, other than the one a single trailing \`/\` leaves;
+9. a segment of its object root path is \`.\` or \`..\`, including one made from an \`arcp\` \`ni,\` host;
+10. its scheme is \`arcp\` and its host is \`name,\` or \`uuid,\` with nothing after it, or starts with \`ni,\` without a non-empty hash algorithm, \`;\` and non-empty hash value;
+11. it has no host, or an empty one, and nothing is left of its path after step 6 (\`urn:\`, \`arcp://\`, \`file:///\`);
+12. the first segment of its object root path is \`extensions\` or starts with \`ocfl_\`, compared ASCII case-insensitively;
+13. it isn't in Unicode Normalization Form C;
+14. a segment of its object root path is longer than ${MAX_NAME_BYTES} bytes in UTF-8;
+15. the path of a directory above its object root ends with \`suffix\`, compared ASCII case-insensitively (\`https://example.org/a/__object__/b\`): that directory could be another identifier's object root.
 
 ## Examples
 
@@ -119,6 +120,9 @@ export class PathDirectStorageLayout extends BuiltInLayout<typeof DEFAULT_CONFIG
     const refuse = (reason: string) => this.incompatibleId(id, reason);
     if (!SCHEME.test(id)) {
       throw refuse('it is not a URI: it does not start with a scheme and :');
+    }
+    if (!id.isWellFormed()) {
+      throw refuse('it is not valid Unicode: it has a lone surrogate');
     }
     const disallowed = DISALLOWED.exec(id)?.[0];
     if (disallowed !== undefined) {

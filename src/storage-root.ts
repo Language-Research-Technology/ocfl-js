@@ -183,7 +183,7 @@ export interface StorageRoot {
    * @throws {@link OcflError} `OBJECT_NOT_FOUND` if there is no object with this id, another writer is creating it and hasn't committed it, or the layout can't map the id to a directory the file system can hold, so no object can have it; then `cause` is the layout's `ID_INCOMPATIBLE_WITH_LAYOUT`.
    * @throws {@link OcflError} `INVALID_OBJECT` if the object's inventory is missing, corrupt or inconsistent, the object has no declaration or an invalid one, its OCFL version is later than the storage root's (E081), or it is inside another object (E082).
    * @throws {@link OcflError} `OBJECT_ROOT_CONFLICT` if that directory holds an object with another id, or holds files that aren't an object, is a file or is below one.
-   * @throws `TypeError` if the id is missing or empty.
+   * @throws `TypeError` if the id is missing, empty or has a lone surrogate.
    * @throws The file system error if a file or directory the object is read from, or checked against, exists but can't be read.
    * @example
    * ```ts
@@ -200,7 +200,7 @@ export interface StorageRoot {
    *
    * Another writer can create the object between `has()` and a `create()`; to create an object only if it is absent, catch `OBJECT_EXISTS` from `create()` instead.
    *
-   * @throws `TypeError` if the id is missing or empty.
+   * @throws `TypeError` if the id is missing, empty or has a lone surrogate.
    * @throws The file system error if the object root, inventory or lock can't be checked.
    * @example
    * ```ts
@@ -221,7 +221,7 @@ export interface StorageRoot {
    * @throws {@link OcflError} `CROSS_FILESYSTEM_MOVE` if the workspace is on a different file system from the object.
    * @throws {@link OcflError} `UNSUPPORTED_FILESYSTEM` if the storage root's file system doesn't support hard links. Nothing is changed.
    * @throws {@link OcflError} `RECOVERY_NEEDED` if the create failed after its root inventory was put in place, failed putting it in place in a way that may have done so, or failed earlier and what it made couldn't all be removed; `cause` is the failure. The object may have been created, and stays locked. Also thrown, before `build` runs, if an earlier create left an unfinished version in the workspace, or the create was refused and its lock couldn't be released. Don't simply repeat the create: recover the object's unfinished write ({@link StorageRoot.unfinishedWrite}), then open the object to see whether it was created.
-   * @throws `TypeError` if the id, the message or the user's name is missing or empty, the user's address isn't a string, `createdAt` isn't a valid `Date`,
+   * @throws `TypeError` if the id, the message or the user's name is missing or empty, the id has a lone surrogate, the user's address isn't a string, `createdAt` isn't a valid `Date`,
    * `options` has a key other than `message`, `user`, `createdAt` and `signal`, its user has one other than `name` and `address`,
    * `options` isn't an object, or its `signal` isn't an `AbortSignal`. Nothing is created.
    * @throws `Error` if `build` returned while draft operations it started were still running. Await every operation.
@@ -304,7 +304,7 @@ export interface StorageRoot {
    * @throws {@link OcflError} `INVALID_OBJECT` if the id's directory holds an object whose inventory is missing, corrupt or inconsistent, so its id can't be confirmed; nothing is deleted.
    * @throws {@link OcflError} `ID_INCOMPATIBLE_WITH_LAYOUT` if the object root fits, but its lock in the workspace would be too long for the file system; nothing is deleted.
    * @throws {@link OcflError} `OBJECT_ROOT_CONFLICT` if that directory holds an object with another id, or holds files that aren't an object, is a file or is below one; nothing is deleted.
-   * @throws `TypeError` if the id is missing or empty.
+   * @throws `TypeError` if the id is missing, empty or has a lone surrogate.
    * @throws {@link OcflError} `RECOVERY_NEEDED` if deleting the object failed part of the way through, or it was deleted and its lock couldn't be released; `cause` is the failure. The object stays locked, and may be partly deleted: recovering its unfinished write ({@link StorageRoot.unfinishedWrite}) finishes purging it.
    * Also thrown if the purge was refused and its lock couldn't be released; nothing is deleted, and recovering only releases the lock, so `purge` again after it.
    * @throws The file system error that stopped the purge before it began deleting; nothing is deleted.
@@ -336,7 +336,7 @@ export interface StorageRoot {
    *
    * @returns The write, or `undefined` if the object isn't locked or the layout can't map the id to a directory the file system can hold
    * @throws {@link OcflError} `OBJECT_ROOT_CONFLICT` if that directory is locked by a writer of another id.
-   * @throws `TypeError` if the id is missing or empty.
+   * @throws `TypeError` if the id is missing, empty or has a lone surrogate.
    * @throws The file system error if the object's lock exists but can't be read.
    * @example
    * ```ts
@@ -366,6 +366,9 @@ function mappedObjectPath(root: string, layout: BuiltInLayout, id: string): stri
 function checkedId(id: string): string {
   if (!isNonEmptyString(id)) {
     throw new TypeError('The id of the object is required.');
+  }
+  if (!id.isWellFormed()) {
+    throw new TypeError(`The id of the object, ${JSON.stringify(id)}, isn't valid Unicode: it has a lone surrogate.`);
   }
   return id;
 }
