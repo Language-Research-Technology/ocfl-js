@@ -13,10 +13,8 @@ OCFL is a specification for preserving digital objects on disk for the long term
 ## Installation
 
 ```bash
-pnpm add @ocfl/ocfl-fs@beta
+pnpm add @ocfl/ocfl-fs
 ```
-
-Until 1.0 is released, `@beta` is needed: without it you get 0.4, which has a different API.
 
 It needs Node.js 22.12 or later, and is an ES module with its own types; with TypeScript, it needs `@types/node`. It supports the Node.js versions that still get updates; when a Node.js version stops getting updates, a minor release can drop it.
 
@@ -66,7 +64,7 @@ The overview's [What it doesn't check or do](https://language-research-technolog
 
 ## Stability
 
-Versions follow [semantic versioning](https://semver.org/). The public API is what the [API report](docs/ocfl-fs.api.md) lists, and a change that breaks it needs a major release. Error codes are part of the API; error messages aren't, and may change in any release. A minor release can add an error code, so a `switch` on `code` needs a `default` branch; see [Errors](https://language-research-technology.github.io/ocfl-js/guides/errors/). Until 1.0 is released, a beta can change the API.
+Versions follow [semantic versioning](https://semver.org/). The public API is what the [API report](docs/ocfl-fs.api.md) lists, and a change that breaks it needs a major release. Error codes are part of the API; error messages aren't, and may change in any release. A minor release can add an error code, so a `switch` on `code` needs a `default` branch; see [Errors](https://language-research-technology.github.io/ocfl-js/guides/errors/).
 
 ## Releases
 
